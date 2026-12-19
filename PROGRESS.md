@@ -5,13 +5,15 @@ Goal: type Armenian in Latin letters ("ape inch ka chka?") → get Armenian scri
 ## Status
 - [x] Repo initialized, remote `origin` = git@github.com:GabrielNah/typing-armenian.git (SSH over port 443)
 - [x] Initial research (below)
-- [~] Architecture decisions: core = Rust crate; desktop = Rust tray app + global hook + hotkey toggle; smartness = rules + dictionary ranking + suggestion bar. Build-vs-Keyman: (a) own apps everywhere — chosen for learning value.
+- [x] Architecture decisions — see Decision log
 - [x] Rust toolchain installed (rustup, minimal profile, `--no-modify-path`: use `~/.cargo/bin/cargo` or add it to PATH yourself)
 - [x] Core engine v0 (`crates/core`, crate `armtype-core`) — 8 tests passing
 - [x] CLI (`crates/cli`, binary `armtype`): `armtype ape inch ka chka ?` → `ապե ինչ կա չկա՞`; `armtype -s word` shows ranked suggestions
 - [x] Word-list builder (`tools/wordfreq`)
 - [ ] Bigger dictionary from Armenian Wikipedia (in progress)
-- [ ] Platform shells
+- [ ] Linux: IBus engine (D6)
+- [ ] Windows/macOS: tray app (D3)
+- [ ] Android IME, iOS keyboard extension
 
 ## Layout
 ```
@@ -44,12 +46,40 @@ data/words.tsv  embedded word list (word<TAB>count)
 **"Smart" = the hard part**
 - Rule table gives candidates; ambiguity is resolved by ranking candidates against an Armenian word‑frequency list (dictionary lookup per word, like Google Input Tools). Needs an Armenian corpus/wordlist (e.g. from Wikipedia dumps / open frequency lists).
 
-## Open decisions (owner: Gabriel)
-1. Build vs. leverage: (a) own apps everywhere, (b) Keyman keyboard + lexical model (all platforms nearly free, less control), (c) hybrid.
-2. Core engine language: Rust crate (→ WASM for JS, UniFFI for Swift/Kotlin, native for desktop) vs. pure JS.
-3. Mobile shells: iOS keyboard extension must be Swift/ObjC entry; Android IME must be Kotlin/Java `InputMethodService` entry — thin native shell is unavoidable, logic can be Rust.
-4. Desktop: real IME per OS (Windows TSF, macOS InputMethodKit, Linux IBus/Fcitx5) vs. one Rust tray app with global keyboard hook + hotkey toggle (simpler, hackier).
-5. Smartness level: rules only → rules + dictionary ranking → suggestion bar.
+## Decision log
+Each entry: the problem, every option considered, what was chosen, by whom, and why.
+
+### D1. Build our own apps vs. reuse Keyman — chosen: (a) own apps — by Claude (asked to pick the most educational)
+- (a) **Own apps everywhere**: our engine + our own keyboard/IME shell per platform. Full control (ranking, suggestion bar, UX), most work, most learning.
+- (b) **Keyman** (SIL, open source): write one keyboard file (`.kmn`) + a word list; Keyman's apps run it on Windows/macOS/Linux/iOS/Android/web. Least work, but logic limited to Keyman's rule language and its prediction model; users must install Keyman.
+- (c) **Hybrid**: Keyman for platforms we don't care about, own apps for the rest.
+- Why (a): goal is learning how input methods work on every OS, and the dictionary-ranking engine is ours to tune.
+
+### D2. Core engine language — chosen: Rust crate — by Gabriel
+- (a) **Rust**, one crate reused everywhere: desktop natively, web/JS via WebAssembly (`wasm-bindgen`), Android/iOS via generated bindings (UniFFI → Kotlin/Swift).
+- (b) **Pure JavaScript**: easy on web, but mobile keyboards and desktop hooks would need a JS runtime embedded (heavy, iOS keyboards have tight memory limits ~48–70 MB).
+
+### D3. Desktop approach — chosen: tray app + global keyboard hook (Win/macOS) — by Gabriel; Linux revised in D6
+- (a) **Native IME per OS**: Windows TSF (Text Services Framework, COM, C++/Rust), macOS InputMethodKit (Objective‑C/Swift bundle), Linux IBus/Fcitx5. Correct, works in every app, OS shows candidate windows; three very different codebases.
+- (b) **One Rust tray app**: listens to keystrokes system‑wide, when a word ends it erases the Latin letters (backspaces) and types the Armenian text; hotkey toggles on/off. One codebase, simpler; hackier (visible rewrite, can confuse some apps, needs Accessibility permission on macOS, no native candidate window).
+
+### D4. Smartness level — chosen: rules + dictionary ranking + suggestion bar — by Gabriel
+- (a) rules only (ambiguous letters always wrong somewhere), (b) + dictionary ranking per word, (c) + suggestion bar with alternatives/completions.
+
+### D5. Remote access — chosen: SSH over port 443 — by Gabriel
+- Port 22 to github.com is blocked on this network; GitHub also serves SSH on `ssh.github.com:443`. Set only in this repo's remote URL (no global SSH config change). Alternative was HTTPS + token.
+
+### D6. Linux desktop on Wayland — chosen: (a) IBus engine in Rust — by Claude (delegated)
+- Problem: Gabriel's machine runs GNOME on **Wayland**. Wayland forbids apps from reading global keystrokes or typing into other apps (security design), so D3(b) cannot work there (only inside XWayland apps).
+- (a) **IBus engine in Rust**: IBus is GNOME's built‑in input‑method framework. Our program registers as an IBus engine over D‑Bus (Rust crate `zbus`), receives keys, shows Latin as *preedit* (underlined text), and a *lookup table* (GNOME's own candidate popup = the suggestion bar for free). Works on Wayland and X11, in every app. User picks it in Settings → Keyboard → Input Sources; toggle with Super+Space.
+- (b) **evdev + uinput**: read the physical keyboard device (`/dev/input/*`) and inject keys via a virtual keyboard. Works under Wayland but needs root or the `input` group; uinput sends key codes, not characters, so Armenian must be typed via the Ctrl+Shift+U hex trick — fragile, layout‑dependent.
+- (c) **Tray app only on X11**: Gabriel's own session wouldn't work.
+- (d) **Fcitx5 addon**: like (a) but for Fcitx5 (popular on KDE); C++ plugin API, not default on GNOME.
+- Why (a): only option that is correct on Gabriel's actual system, gives the suggestion bar natively, and stays in Rust. Windows/macOS keep D3(b).
+
+### Pending
+- Desktop overlay for suggestions on Windows/macOS tray app (no native candidate window there).
+- Bigger dictionary: Armenian Wikipedia dump (~600 MB) being downloaded; word counts merged with subtitle list.
 
 ## Environment
 - Node 20 available; Rust toolchain NOT installed.
