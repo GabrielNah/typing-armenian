@@ -10,7 +10,7 @@ Goal: type Armenian in Latin letters ("ape inch ka chka?") → get Armenian scri
 - [x] Core engine v0 (`crates/core`, crate `armtype-core`) — 8 tests passing
 - [x] CLI (`crates/cli`, binary `armtype`): `armtype ape inch ka chka ?` → `ապե ինչ կա չկա՞`; `armtype -s word` shows ranked suggestions
 - [x] Word-list builder (`tools/wordfreq`)
-- [ ] Bigger dictionary from Armenian Wikipedia (in progress)
+- [x] Dictionary: 150k words from Armenian Wikipedia + subtitles (`data/README.md`); 9 tests passing (incl. real-dictionary sentences)
 - [ ] Linux: IBus engine (D6)
 - [ ] Windows/macOS: tray app (D3)
 - [ ] Android IME, iOS keyboard extension
@@ -30,7 +30,9 @@ data/words.tsv  embedded word list (word<TAB>count)
 4. `convert_text`: converts Latin words, keeps everything else; keeps case (`Erevan`→`Երևան`); `?` after a word → `՞` after its last vowel; `.` after a word at sentence end → `։`.
 
 ## Data
-- `data/words.tsv` currently = hermitdave/FrequencyWords `hy_full` (OpenSubtitles 2018, ~6.9k words). Content licence **CC BY-SA 4.0** (code MIT) → attribution needed; share-alike applies to the word list.
+- `data/words.tsv`: top 150k words, Armenian Wikipedia counts (weight 1) + OpenSubtitles list from FrequencyWords (weight 3, conversational). Both CC BY-SA 4.0 → the word list is CC BY-SA 4.0 (code stays MIT). Details + rebuild commands in `data/README.md`.
+- Cost: 3 MB file, binary 3.6 MB, startup 0.1 s, ~28 MB RAM (OK for desktop; may need a compact format for iOS keyboard memory limits).
+- Known limits: `?` mark goes on the word right before `?` (real Armenian puts ՞ on the question word, e.g. քանի՞); words absent from the list fall back to rules.
 
 ## Research notes
 **What people actually do**
@@ -79,7 +81,6 @@ Each entry: the problem, every option considered, what was chosen, by whom, and 
 
 ### Pending
 - Desktop overlay for suggestions on Windows/macOS tray app (no native candidate window there).
-- Bigger dictionary: Armenian Wikipedia dump (~600 MB) being downloaded; word counts merged with subtitle list.
 
 ## Environment
 - Node 20 available; Rust toolchain NOT installed.
