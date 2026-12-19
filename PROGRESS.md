@@ -1,0 +1,35 @@
+# typing-armenian — progress
+
+Goal: type Armenian in Latin letters ("ape inch ka chka?") → get Armenian script ("ապե ինչ կա չկա՞"), system‑wide, toggleable, on iOS, Android, Windows, macOS, Linux. Stack: JavaScript, Rust where native is needed.
+
+## Status
+- [x] Repo initialized, remote `origin` = git@github.com:GabrielNah/typing-armenian.git (not pushed yet)
+- [x] Initial research (below)
+- [ ] Architecture decisions (open questions below)
+- [ ] Core engine
+- [ ] Platform shells
+
+## Research notes
+**What people actually do**
+- Informal "translit" (Latin‑letter Armenian) is widespread: people typed Armenian in Latin on phones before Unicode Armenian fonts were common (~2010); some institutions still send Latin SMS.
+- Common digraphs used by input methods: `zh dz gh tw sh vo ch rr` (+ typical `kh/x`→խ, `ts`→ց, `j`→ջ, `u`→ու, `@`/`y`→ը). Digraphs are ambiguous (e.g. `sh` = շ or ս+հ, `e` = ե or է, `o` = ո or օ, `r` = ր or ռ, `ch` = չ or ճ, `t` = տ or թ, `p` = պ or փ, `k` = կ or ք) → a pure rule table can't be correct everywhere.
+- Existing products:
+  - Gboard has an "Armenian (Transliteration)" language option (Android/iOS).
+  - iOS: KitKeys Armenian (translit mode + word suggestions); users complain about switching EN↔HY.
+  - Web: translit.cc/am, lexilogos converters (rule‑based).
+  - npm: `armenian-transliteration` package exists (profiles incl. latin).
+  - Keyman (SIL): one keyboard definition runs on Windows/macOS/Linux/iOS/Android/web, supports predictive "lexical models" from a word list + frequencies.
+
+**"Smart" = the hard part**
+- Rule table gives candidates; ambiguity is resolved by ranking candidates against an Armenian word‑frequency list (dictionary lookup per word, like Google Input Tools). Needs an Armenian corpus/wordlist (e.g. from Wikipedia dumps / open frequency lists).
+
+## Open decisions (owner: Gabriel)
+1. Build vs. leverage: (a) own apps everywhere, (b) Keyman keyboard + lexical model (all platforms nearly free, less control), (c) hybrid.
+2. Core engine language: Rust crate (→ WASM for JS, UniFFI for Swift/Kotlin, native for desktop) vs. pure JS.
+3. Mobile shells: iOS keyboard extension must be Swift/ObjC entry; Android IME must be Kotlin/Java `InputMethodService` entry — thin native shell is unavoidable, logic can be Rust.
+4. Desktop: real IME per OS (Windows TSF, macOS InputMethodKit, Linux IBus/Fcitx5) vs. one Rust tray app with global keyboard hook + hotkey toggle (simpler, hackier).
+5. Smartness level: rules only → rules + dictionary ranking → suggestion bar.
+
+## Environment
+- Node 20 available; Rust toolchain NOT installed.
+- `ssh git@github.com` hangs from this machine (key/agent/network?) — push not done.
