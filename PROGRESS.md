@@ -10,7 +10,7 @@ Goal: type Armenian in Latin letters ("ape inch ka chka?") → get Armenian scri
 - [x] Core engine v0 (`crates/core`, crate `armtype-core`) — 8 tests passing
 - [x] CLI (`crates/cli`, binary `armtype`): `armtype ape inch ka chka ?` → `ապե ինչ կա չկա՞`; `armtype -s word` shows ranked suggestions
 - [x] Word-list builder (`tools/wordfreq`)
-- [x] Dictionary: 150k words from Armenian Wikipedia + subtitles (`data/README.md`); 9 tests passing (incl. real-dictionary sentences)
+- [x] Dictionary: 150k words from Armenian Wikipedia + subtitles (`data/README.md`); 11 tests passing (incl. real-dictionary sentences)
 - [ ] Linux: IBus engine (D6)
 - [ ] Windows/macOS: tray app (D3)
 - [ ] Android IME, iOS keyboard extension
@@ -47,6 +47,9 @@ data/words.tsv  embedded word list (word<TAB>count)
 
 **"Smart" = the hard part**
 - Rule table gives candidates; ambiguity is resolved by ranking candidates against an Armenian word‑frequency list (dictionary lookup per word, like Google Input Tools). Needs an Armenian corpus/wordlist (e.g. from Wikipedia dumps / open frequency lists).
+
+## Bug log
+- `3e2d1fb` was pushed with a failing test: `convert_word` took the top‑8 suggestions and skipped completions; with a big dictionary all 8 could be completions, so the word stayed Latin (`ape` → `ape`). Fixed: conversion ranks without completions. Regression test added. Lesson: commit only after `cargo test` passes (the commit command had been chained after a `grep`, which hid the failure).
 
 ## Decision log
 Each entry: the problem, every option considered, what was chosen, by whom, and why.

@@ -83,6 +83,10 @@ impl Engine {
 
     /// Ranked candidates for one Latin word (best first).
     pub fn suggest(&self, latin: &str, limit: usize) -> Vec<Candidate> {
+        self.rank(latin, limit, true)
+    }
+
+    fn rank(&self, latin: &str, limit: usize, completions: bool) -> Vec<Candidate> {
         if latin.is_empty() || limit == 0 {
             return Vec::new();
         }
@@ -108,7 +112,7 @@ impl Engine {
                 kind: Kind::Exact,
             });
         }
-        if input.len() >= 2 {
+        if completions && input.len() >= 2 {
             for (prefix, (node, cost)) in &seeds {
                 for (suffix, f) in self.dict.completions(*node, limit) {
                     out.push(Candidate {
@@ -142,9 +146,9 @@ impl Engine {
 
     /// Best full-word conversion (never a completion).
     pub fn convert_word(&self, latin: &str) -> String {
-        self.suggest(latin, 8)
+        self.rank(latin, 1, false)
             .into_iter()
-            .find(|c| c.kind != Kind::Completion)
+            .next()
             .map(|c| c.text)
             .unwrap_or_else(|| latin.to_string())
     }
@@ -364,6 +368,13 @@ mod tests {
         let e = engine();
         assert_eq!(e.convert_word("barev"), "բարև");
         assert_eq!(e.convert_word("shnorhakalutyun"), "շնորհակալություն");
+    }
+
+    #[test]
+    fn completions_never_hide_conversion() {
+        // "ch" has many completions; the word itself must still convert.
+        let e = Engine::new(Dictionary::from_tsv("չկա 50\nչկան 40\nչկար 30\nչէ 20"));
+        assert_eq!(e.convert_word("chq"), "չք");
     }
 
     #[test]
