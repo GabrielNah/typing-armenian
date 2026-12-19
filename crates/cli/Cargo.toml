@@ -1,0 +1,12 @@
+[package]
+name = "armtype-cli"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "armtype"
+path = "src/main.rs"
+
+[dependencies]
+armtype-core = { path = "../core" }

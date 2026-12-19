@@ -6,8 +6,29 @@ Goal: type Armenian in Latin letters ("ape inch ka chka?") → get Armenian scri
 - [x] Repo initialized, remote `origin` = git@github.com:GabrielNah/typing-armenian.git (SSH over port 443)
 - [x] Initial research (below)
 - [~] Architecture decisions: core = Rust crate; desktop = Rust tray app + global hook + hotkey toggle; smartness = rules + dictionary ranking + suggestion bar. Build-vs-Keyman: (a) own apps everywhere — chosen for learning value.
-- [ ] Core engine
+- [x] Rust toolchain installed (rustup, minimal profile, `--no-modify-path`: use `~/.cargo/bin/cargo` or add it to PATH yourself)
+- [x] Core engine v0 (`crates/core`, crate `armtype-core`) — 8 tests passing
+- [x] CLI (`crates/cli`, binary `armtype`): `armtype ape inch ka chka ?` → `ապե ինչ կա չկա՞`; `armtype -s word` shows ranked suggestions
+- [x] Word-list builder (`tools/wordfreq`)
+- [ ] Bigger dictionary from Armenian Wikipedia (in progress)
 - [ ] Platform shells
+
+## Layout
+```
+crates/core     armtype-core: rules + dictionary trie + ranking + text conversion
+crates/cli      armtype: CLI for testing
+tools/wordfreq  builds data/words.tsv from corpora
+data/words.tsv  embedded word list (word<TAB>count)
+```
+
+## How the engine works
+1. `rules.rs`: Latin → Armenian rules with a cost (0 = usual reading, e.g. `t`→տ 0, `t`→թ 1). Context: word-initial/medial (`o`→օ at start, ո inside; `vo`→ո at start; `ye`→ե).
+2. `dict.rs`: Armenian words in a trie with frequencies; each node stores the best frequency in its subtree (fast top-k completions).
+3. `lib.rs` `Engine::suggest`: depth-first walk of all rule readings *through the trie* (dead readings pruned at once), score = `ln(freq) − 2·cost`. Completions get −3, rule-only fallback gets −1.
+4. `convert_text`: converts Latin words, keeps everything else; keeps case (`Erevan`→`Երևան`); `?` after a word → `՞` after its last vowel; `.` after a word at sentence end → `։`.
+
+## Data
+- `data/words.tsv` currently = hermitdave/FrequencyWords `hy_full` (OpenSubtitles 2018, ~6.9k words). Content licence **CC BY-SA 4.0** (code MIT) → attribution needed; share-alike applies to the word list.
 
 ## Research notes
 **What people actually do**

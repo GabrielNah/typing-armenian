@@ -1,0 +1,6 @@
+[package]
+name = "wordfreq"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+publish = false

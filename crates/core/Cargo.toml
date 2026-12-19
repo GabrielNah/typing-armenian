@@ -1,0 +1,11 @@
+[package]
+name = "armtype-core"
+description = "Latin-to-Armenian transliteration engine with dictionary ranking"
+edition.workspace = true
+version.workspace = true
+license.workspace = true
+
+[features]
+default = ["embedded-dict"]
+# Embed data/words.tsv into the binary.
+embedded-dict = []
