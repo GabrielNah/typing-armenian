@@ -3,9 +3,9 @@
 Goal: type Armenian in Latin letters ("ape inch ka chka?") → get Armenian script ("ապե ինչ կա չկա՞"), system‑wide, toggleable, on iOS, Android, Windows, macOS, Linux. Stack: JavaScript, Rust where native is needed.
 
 ## Status
-- [x] Repo initialized, remote `origin` = git@github.com:GabrielNah/typing-armenian.git (not pushed yet)
+- [x] Repo initialized, remote `origin` = git@github.com:GabrielNah/typing-armenian.git (SSH over port 443)
 - [x] Initial research (below)
-- [ ] Architecture decisions (open questions below)
+- [~] Architecture decisions: core = Rust crate; desktop = Rust tray app + global hook + hotkey toggle; smartness = rules + dictionary ranking + suggestion bar. Build-vs-Keyman: (a) own apps everywhere — chosen for learning value.
 - [ ] Core engine
 - [ ] Platform shells
 
@@ -32,4 +32,4 @@ Goal: type Armenian in Latin letters ("ape inch ka chka?") → get Armenian scri
 
 ## Environment
 - Node 20 available; Rust toolchain NOT installed.
-- `ssh git@github.com` hangs from this machine (key/agent/network?) — push not done.
+- Port 22 to github.com times out (blocked on this network); SSH key works via `ssh.github.com:443`. Remote URL set to `ssh://git@ssh.github.com:443/...` (repo-local).
